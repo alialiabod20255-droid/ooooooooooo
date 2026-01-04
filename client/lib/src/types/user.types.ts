@@ -19,6 +19,17 @@ export interface UserData {
   stores?: string[];
   lastLogin?: Date;
   avatar?: string;
+  // ✅ إضافة حقول توثيق المتجر
+  verification?: {
+    nationalId?: string;
+    nationalIdFront?: string; // رابط صورة البطاقة الأمامية
+    nationalIdBack?: string; // رابط صورة البطاقة الخلفية
+    commercialRegisterNumber?: string;
+    commercialRegisterFile?: string; // رابط ملف PDF للسجل التجاري
+    verificationStatus?: "not_verified" | "pending" | "verified" | "rejected";
+    verifiedAt?: Date;
+    verifiedBy?: string;
+  };
 }
 
 export interface Store {

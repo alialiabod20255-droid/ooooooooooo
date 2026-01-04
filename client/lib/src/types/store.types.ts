@@ -95,6 +95,23 @@ export interface StoreApplication {
   merchantData: MerchantData;
   storeConfig: StoreConfig;
   settings?: StoreSettings;
+  // ✅ إضافة بيانات التوثيق
+  verificationData?: {
+    // هوية التاجر
+    nationalId: string;
+    nationalIdFront: string; // رابط صورة البطاقة الأمامية
+    nationalIdBack: string; // رابط صورة البطاقة الخلفية
+
+    // السجل التجاري
+    commercialRegisterNumber: string;
+    commercialRegisterFile?: string; // رابط ملف PDF للسجل التجاري
+
+    // حالة المراجعة
+    verificationStatus: "pending" | "verified" | "rejected";
+    verifiedAt?: Timestamp;
+    verifiedBy?: string;
+    verificationNotes?: string;
+  };
   status: "pending" | "approved" | "rejected" | "in_review";
   submittedAt: Timestamp | string;
   reviewedAt?: Timestamp | string;

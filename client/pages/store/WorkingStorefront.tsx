@@ -23,12 +23,7 @@ import {
   cartService,
   favoritesService,
   orderService,
-  type Store,
-  type Product,
-  type Category,
-  type CartItem as FirestoreCartItem,
-  Order,
-} from "@/lib/src";
+} from "@/lib/src/services/";
 import {
   Search,
   ShoppingCart,
@@ -70,6 +65,8 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { signOutUser } from "@/lib/auth";
+import { Product } from "@/lib/src/types/product.types";
+import { Category, Order, Store } from "@/lib/src/types";
 
 // ============================================
 // ✅ تعريف الواجهات المتوافقة مع firestore.ts
@@ -701,6 +698,9 @@ export default function WorkingStorefront() {
   >("home");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
+    null,
+  );
 
   // حالة المستخدم والبيانات
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -754,6 +754,12 @@ export default function WorkingStorefront() {
     return products.filter((product) => {
       if (product.status !== "active") return false;
 
+      // ✅ فلترة حسب الفئة المختارة
+      if (selectedCategoryId) {
+        if (product.category !== selectedCategoryId) return false;
+      }
+
+      // ✅ فلترة حسب البحث النصي
       if (!searchQuery.trim()) return true;
 
       const query = searchQuery.toLowerCase();
@@ -761,11 +767,10 @@ export default function WorkingStorefront() {
         product.name.toLowerCase().includes(query) ||
         product.description.toLowerCase().includes(query) ||
         (product.tags &&
-          product.tags.some((tag) => tag.toLowerCase().includes(query))) ||
-        (product.category && product.category.toLowerCase().includes(query))
+          product.tags.some((tag) => tag.toLowerCase().includes(query)))
       );
     });
-  }, [products, searchQuery]);
+  }, [products, searchQuery, selectedCategoryId]);
 
   const cartCalculations = useMemo(() => {
     const subtotal = cart.reduce((total, item) => {
@@ -1696,7 +1701,10 @@ export default function WorkingStorefront() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setCurrentPage("cart")}
+                onClick={() => {
+                  setCurrentPage("cart");
+                  setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                }}
                 className="relative"
                 style={{
                   borderRadius: styles.borderRadius || "8px",
@@ -1718,7 +1726,10 @@ export default function WorkingStorefront() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setCurrentPage("orders")}
+                onClick={() => {
+                  setCurrentPage("orders");
+                  setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                }}
                 className="relative"
                 style={{
                   borderRadius: styles.borderRadius || "8px",
@@ -1740,7 +1751,10 @@ export default function WorkingStorefront() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setCurrentPage("favorites")}
+                onClick={() => {
+                  setCurrentPage("favorites");
+                  setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                }}
                 className="relative"
                 style={{
                   borderRadius: styles.borderRadius || "8px",
@@ -1835,7 +1849,10 @@ export default function WorkingStorefront() {
                 <Button
                   key={item.id}
                   variant={currentPage === item.id ? "default" : "ghost"}
-                  onClick={() => setCurrentPage(item.id as any)}
+                  onClick={() => {
+                    setCurrentPage(item.id as any);
+                    setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                  }}
                   size="sm"
                   style={{
                     backgroundColor:
@@ -1865,7 +1882,8 @@ export default function WorkingStorefront() {
                   size="sm"
                   onClick={() => {
                     setCurrentPage("products");
-                    setSearchQuery(category.name);
+                    setSelectedCategoryId(category.id);
+                    setSearchQuery(""); // إعادة تعيين البحث
                   }}
                   className="text-sm"
                   style={{
@@ -1933,7 +1951,8 @@ export default function WorkingStorefront() {
                       className="cursor-pointer hover:shadow-xl transition-all duration-300 border-0 shadow-md"
                       onClick={() => {
                         setCurrentPage("products");
-                        setSearchQuery(category.name);
+                        setSelectedCategoryId(category.id);
+                        setSearchQuery(""); // إعادة تعيين البحث
                       }}
                     >
                       <CardContent className="p-6 text-center">
@@ -2055,12 +2074,27 @@ export default function WorkingStorefront() {
         {currentPage === "products" && !selectedProduct && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h1
-                className="text-3xl font-bold"
-                style={{ fontFamily: fonts.heading || "Cairo, sans-serif" }}
-              >
-                جميع المنتجات
-              </h1>
+              <div>
+                <h1
+                  className="text-3xl font-bold"
+                  style={{ fontFamily: fonts.heading || "Cairo, sans-serif" }}
+                >
+                  {selectedCategoryId
+                    ? categories.find((c) => c.id === selectedCategoryId)
+                        ?.name || "منتجات الفئة"
+                    : "جميع المنتجات"}
+                </h1>
+                {selectedCategoryId && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedCategoryId(null)}
+                    className="mt-2 text-blue-600 hover:text-blue-800"
+                  >
+                    ✕ حذف الفلترة
+                  </Button>
+                )}
+              </div>
               <div className="text-sm text-gray-600 bg-gray-100 px-3 py-1 rounded-full">
                 عرض {filteredProducts.length} منتج
               </div>
@@ -2707,7 +2741,10 @@ export default function WorkingStorefront() {
               <ul className="space-y-3 text-gray-600">
                 <li>
                   <button
-                    onClick={() => setCurrentPage("home")}
+                    onClick={() => {
+                      setCurrentPage("home");
+                      setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                    }}
                     className="hover:text-blue-600 transition-colors"
                   >
                     الرئيسية
@@ -2715,7 +2752,10 @@ export default function WorkingStorefront() {
                 </li>
                 <li>
                   <button
-                    onClick={() => setCurrentPage("products")}
+                    onClick={() => {
+                      setCurrentPage("products");
+                      setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                    }}
                     className="hover:text-blue-600 transition-colors"
                   >
                     جميع المنتجات
@@ -2723,7 +2763,10 @@ export default function WorkingStorefront() {
                 </li>
                 <li>
                   <button
-                    onClick={() => setCurrentPage("cart")}
+                    onClick={() => {
+                      setCurrentPage("cart");
+                      setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                    }}
                     className="hover:text-blue-600 transition-colors"
                   >
                     سلة التسوق
@@ -2731,7 +2774,10 @@ export default function WorkingStorefront() {
                 </li>
                 <li>
                   <button
-                    onClick={() => setCurrentPage("orders")}
+                    onClick={() => {
+                      setCurrentPage("orders");
+                      setSelectedProduct(null); // ✅ إغلاق صفحة التفاصيل
+                    }}
                     className="hover:text-blue-600 transition-colors"
                   >
                     طلباتي
